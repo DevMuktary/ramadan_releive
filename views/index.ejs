@@ -3,393 +3,357 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ramadan Relief Fund - Abu Hayyan</title>
-    
-    <meta property="og:title" content="Ramadan Relief Fund - Managed by Abu Hayyan" />
-    <meta property="og:description" content="We are raising funds to support widows and orphans this Ramadan. No amount is too small." />
-    <meta property="og:image" content="https://<%= host %>/images/banner.png" /> 
-    <meta property="og:url" content="https://<%= host %>" />
+    <title>Ramadan Relief Fund (1448 AH / 2027)</title>
+    <meta name="description" content="We are raising funds to support widows, orphans, debtors, and struggling families this Ramadan. Managed by Abu Hayyan.">
+
+    <meta property="og:title" content="Ramadan Relief Fund (1448 AH / 2027)" />
+    <meta property="og:description" content="We are raising funds to support widows and orphans this Ramadan. No amount is too small. Managed by Abu Hayyan." />
+    <meta property="og:image" content="<%= ogImageUrl %>" />
+    <meta property="og:url" content="<%= shareUrl %>" />
     <meta property="og:type" content="website" />
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    
-    <style>
-        :root {
-            --primary: #001232; 
-            --primary-light: #edf4ff; 
-            --whatsapp: #25D366;
-            --dark: #0f172a;
-            --gray: #64748b;
-            --bg-gray: #f8fafc;
-            --white: #ffffff;
-            --shadow: 0 4px 20px rgba(0, 18, 50, 0.08);
-            --radius: 12px;
-        }
+    <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body { 
-            font-family: 'Inter', sans-serif; 
-            background-color: var(--bg-gray);
-            color: var(--dark); 
-            padding-bottom: 100px;
-            line-height: 1.6;
-        }
-
-        /* NAV */
-        nav { background: var(--white); border-bottom: 1px solid #e2e8f0; padding: 16px 0; position: sticky; top: 0; z-index: 50; }
-        .nav-inner { max-width: 800px; margin: 0 auto; padding: 0 20px; font-weight: 800; font-size: 1.2rem; color: var(--primary); display: flex; align-items: center; gap: 10px; }
-
-        /* LAYOUT */
-        .container { max-width: 800px; margin: 0 auto; background: var(--white); min-height: 100vh; box-shadow: var(--shadow); }
-        .hero-wrapper { position: relative; width: 100%; height: 380px; background: #cbd5e1; }
-        .hero-img { width: 100%; height: 100%; object-fit: cover; }
-        .content { padding: 30px 30px 50px 30px; }
-
-        /* STATS CARD */
-        .stats-card { 
-            background: var(--white); 
-            border-radius: 16px; 
-            padding: 24px; 
-            box-shadow: 0 10px 30px rgba(0, 18, 50, 0.12); 
-            margin-bottom: 40px; 
-            margin-top: -60px; 
-            position: relative; 
-            z-index: 10;
-            border: 1px solid #f1f5f9;
-        }
-        .amt-row { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
-        .big-amt { font-size: 2.5rem; font-weight: 800; color: var(--primary); line-height: 1; }
-        .goal { color: var(--gray); font-size: 1rem; font-weight: 500; }
-        .progress-bg { background: #e2e8f0; height: 12px; border-radius: 20px; overflow: hidden; margin-bottom: 24px; }
-        .progress-fill { background: var(--primary); height: 100%; width: 0%; transition: width 1.5s cubic-bezier(0.22, 1, 0.36, 1); }
-
-        /* BUTTONS */
-        .share-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-        .btn-share { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 14px; border-radius: 10px; font-weight: 700; cursor: pointer; text-decoration: none; font-size: 0.95rem; transition: transform 0.1s; }
-        
-        .btn-whatsapp { background: #ECFDF5; color: var(--whatsapp); border: 1px solid #25D366; }
-        .btn-donate-hero { background: var(--primary); color: white; border: none; }
-        .btn-share:active { transform: scale(0.98); }
-
-        /* STORY */
-        .campaign-story { margin-top: 40px; font-size: 1.1rem; color: #334155; }
-        .campaign-story p { margin-bottom: 1.5rem; }
-        .campaign-story blockquote { border-left: 4px solid var(--primary); margin: 30px 0; font-weight: 600; font-size: 1.2rem; color: var(--primary); padding: 20px; background: var(--primary-light); border-radius: 0 12px 12px 0; }
-
-        /* FEED */
-        .feed-container { margin-top: 50px; }
-        .feed-header { font-size: 1.4rem; font-weight: 800; margin-bottom: 25px; padding-bottom: 15px; border-bottom: 2px solid #f1f5f9; color: var(--primary); display: flex; align-items: center; gap: 10px; }
-        .donation-item { display: flex; gap: 16px; padding: 20px 0; border-bottom: 1px solid #f1f5f9; animation: fadeIn 0.5s ease-out; }
-        .d-icon-box { width: 48px; height: 48px; background: var(--primary-light); color: var(--primary); border-radius: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
-        .d-info { flex-grow: 1; }
-        .d-name { display: block; font-size: 1.05rem; font-weight: 700; color: var(--dark); margin-bottom: 2px;}
-        .d-amount { color: var(--primary); font-weight: 700; }
-        .d-meta { color: var(--gray); font-size: 0.85rem; }
-        .d-comment-text { margin-top: 8px; font-size: 0.95rem; color: #475569; background: #f8fafc; padding: 10px; border-radius: 8px; font-style: italic; }
-
-        /* STICKY FOOTER */
-        .sticky-footer { position: fixed; bottom: 0; left: 0; width: 100%; background: var(--white); padding: 16px 24px; box-shadow: 0 -4px 20px rgba(0, 18, 50, 0.08); z-index: 100; display: flex; align-items: center; justify-content: center; border-top: 1px solid #e2e8f0; }
-        .footer-inner { width: 100%; max-width: 800px; display: flex; justify-content: space-between; align-items: center; }
-        .btn-donate-sticky { background: var(--primary); color: white; border: none; padding: 14px 32px; border-radius: 50px; font-weight: 700; cursor: pointer; }
-
-        /* COMPACT MODAL STYLES (UPDATED) */
-        .modal-overlay { position: fixed; inset: 0; background: rgba(0, 18, 50, 0.7); z-index: 200; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); }
-        .modal-box { 
-            background: white; 
-            width: 95%; 
-            max-width: 400px; 
-            padding: 20px; /* Reduced padding */
-            border-radius: 16px; 
-            box-shadow: 0 20px 40px rgba(0, 18, 50, 0.2); 
-            animation: slideUp 0.3s;
-            max-height: 90vh; /* Prevent overflow on small screens */
-            overflow-y: auto;
-        }
-        .preset-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 15px; } /* Compact grid */
-        .btn-preset { padding: 10px 5px; border: 1px solid #cbd5e1; background: white; border-radius: 8px; font-weight: 600; cursor: pointer; font-size: 0.9rem; text-align: center; }
-        .btn-preset.active { background: var(--primary); color: white; border-color: var(--primary); }
-        
-        .inp-group { margin-bottom: 10px; } /* Reduced margin */
-        .inp { width: 100%; padding: 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; outline: none; }
-        .btn-pay { width: 100%; padding: 16px; background: var(--primary); color: white; border: none; border-radius: 10px; font-weight: 800; font-size: 1.1rem; cursor: pointer; margin-top: 5px; }
-
-        @media (max-width: 600px) {
-            .hero-wrapper { height: 260px; }
-            .content { padding: 20px 20px 40px 20px; }
-            .stats-card { margin-top: -40px; padding: 20px; }
-            .big-amt { font-size: 2rem; }
-            .share-grid { grid-template-columns: 1fr; } /* Stack buttons on mobile */
-        }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
-    </style>
-    
-    <script src="https://js.paystack.co/v1/inline.js"></script>
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://js.paystack.co/v1/inline.js" defer></script>
+    <script src="/socket.io/socket.io.js" defer></script>
+    <script src="/js/app.js" defer></script>
 </head>
-<body>
+<body data-public-key="<%= publicKey %>" data-goal="<%= goal %>" data-share-url="<%= shareUrl %>">
 
-    <nav>
+    <% const pct = Math.min(100, Math.max(0, (raised / goal) * 100)); %>
+    <% const ringCircumference = 2 * Math.PI * 25; %>
+    <% const ringOffset = ringCircumference * (1 - pct / 100); %>
+
+    <header class="site-nav">
         <div class="nav-inner">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 22C17.5228 22 22 17.5228 22 12C22 6.47715 17.5228 2 12 2C6.47715 2 2 6.47715 2 12C2 17.5228 6.47715 22 12 22Z" fill="currentColor" fill-opacity="0.2"/><path d="M13.06 7.28C12.86 6.53 12.47 5.82 11.87 5.22C10.67 4.02 8.8 3.63 7.22 4.17C7.43 5.14 7.87 6.06 8.49 6.83C7.29 7.8 6.55 9.27 6.55 10.91C6.55 13.92 8.99 16.36 12 16.36C13.06 16.36 14.06 16.05 14.91 15.51C15.68 16.13 16.6 16.57 17.57 16.78C18.11 15.2 17.72 13.33 16.52 12.13C15.92 11.53 15.21 11.14 14.46 10.94C14.66 10.18 15.05 9.47 15.65 8.87C14.18 7.4 11.92 7.2 10.27 8.15C11.22 6.5 11.02 4.24 9.55 2.77C8.95 3.37 8.56 4.08 8.36 4.83C8.16 5.58 7.77 6.29 7.17 6.89C8.37 8.09 10.24 8.48 11.82 7.94C11.61 6.97 11.17 6.05 10.55 5.28C11.75 4.31 12.49 2.84 12.49 1.2C12.49 1.07 12.48 0.93 12.47 0.8C13.01 0.91 13.54 1.08 14.05 1.3C15.6 1.98 16.88 3.27 17.56 4.82C18.24 6.37 18.24 8.07 17.56 9.62C16.88 11.17 15.6 12.46 14.05 13.14C12.5 13.82 10.8 13.82 9.25 13.14C7.7 12.46 6.42 11.17 5.74 9.62C5.06 8.07 5.06 6.37 5.74 4.82C6.42 3.27 7.7 1.98 9.25 1.3C9.76 1.08 10.29 0.91 10.83 0.8C10.82 0.93 10.81 1.07 10.81 1.2C10.81 2.84 11.55 4.31 12.75 5.28C12.13 6.05 11.69 6.97 11.48 7.94C13.06 8.48 14.93 8.09 16.13 6.89C15.53 6.29 15.14 5.58 14.94 4.83C14.74 4.08 14.35 3.37 13.75 2.77C12.28 4.24 12.08 6.5 13.03 8.15C11.38 7.2 9.12 7.4 7.65 8.87C8.25 9.47 8.64 10.18 8.84 10.94C9.04 11.69 9.43 12.4 10.03 13C8.83 14.2 6.96 14.59 5.38 14.05C5.59 13.08 6.03 12.16 6.65 11.39C5.45 10.42 4.71 8.95 4.71 7.31C4.71 7.18 4.72 7.04 4.73 6.91C4.19 6.8 3.66 6.63 3.15 6.41C1.6 5.73 0.32 4.44 -0.36 2.89C-1.04 1.34 -1.04 -0.36 -0.36 -1.91C0.32 -3.46 1.6 -4.75 3.15 -5.43C4.7 -6.11 6.4 -6.11 7.95 -5.43C9.5 -4.75 10.78 -3.46 11.46 -1.91C12.14 -0.36 12.14 1.34 11.46 2.89C10.78 4.44 9.5 5.73 7.95 6.41C7.44 6.63 6.91 6.8 6.37 6.91C6.38 7.04 6.39 7.18 6.39 7.31C6.39 8.95 5.65 10.42 4.45 11.39C5.07 12.16 5.51 13.08 5.72 14.05C4.14 14.59 2.27 14.2 1.07 13C1.67 12.4 2.06 11.69 2.26 10.94C2.46 10.19 2.85 9.48 3.45 8.88C2.85 8.28 2.46 7.57 2.26 6.82C2.06 6.07 1.67 5.36 1.07 4.76C2.27 3.56 4.14 3.17 5.72 3.71C5.51 4.68 5.07 5.6 4.45 6.37C5.65 7.34 6.39 8.81 6.39 10.45C6.39 10.58 6.38 10.72 6.37 10.85C5.83 10.74 5.3 10.57 4.79 10.35C3.24 9.67 1.96 8.38 1.28 6.83C0.6 5.28 0.6 3.58 1.28 2.03C1.96 0.48 3.24 -0.81 4.79 -1.49C6.34 -2.17 8.04 -2.17 9.59 -1.49C11.14 -0.81 12.42 0.48 13.1 2.03C13.78 3.58 13.78 5.28 13.1 6.83C12.42 8.38 11.14 9.67 9.59 10.35C9.08 10.57 8.55 10.74 8.01 10.85C8 10.72 7.99 10.58 7.99 10.45C7.99 8.81 8.73 7.34 9.93 6.37C9.31 5.6 8.87 4.68 8.66 3.71C10.24 3.17 12.11 3.56 13.31 4.76Z" fill="currentColor"/></svg>
-            <span>Ramadan Relief Fund</span>
-        </div>
-    </nav>
-
-    <div class="container">
-        <div class="hero-wrapper">
-            <img src="/images/banner.png" class="hero-img" alt="Ramadan Relief" onerror="this.src='https://images.unsplash.com/photo-1593113616825-d66722e28ee9?w=1000&q=80'">
-        </div>
-
-        <div class="content">
-            <div class="stats-card">
-                <div class="amt-row">
-                    <span class="big-amt live-amt">₦<%= raised.toLocaleString() %></span>
-                    <span class="goal">raised of ₦<%= goal.toLocaleString() %> goal</span>
-                </div>
-                
-                <div class="progress-bg">
-                    <div class="progress-fill live-bar" style="width: <%= (raised / goal) * 100 %>%"></div>
-                </div>
-
-                <div class="share-grid">
-                    <a href="https://wa.me/?text=Let's%20support%20the%20Ramadan%20Relief%20Fund%20by%20Abu%20Hayyan%20to%20feed%20the%20needy.%20Every%20Naira%20counts.%20Donate%20securely%20here:%20https://<%= host %>" target="_blank" class="btn-share btn-whatsapp">
-                        <svg width="20" height="20" fill="currentColor" viewBox="0 0 16 16"><path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.933 7.933 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93A7.898 7.898 0 0 0 13.6 2.326zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.557 6.557 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592z"/></svg>
-                        Share to WhatsApp
-                    </a>
-                    <button onclick="openModal()" class="btn-share btn-donate-hero">
-                        <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                        Donate Now
-                    </button>
-                </div>
+            <a href="/" class="brand">Ramadan Relief Fund</a>
+            <div class="nav-actions">
+                <button type="button" class="btn-nav-share" data-open-share>Share</button>
+                <button type="button" class="btn-nav-donate" data-open-modal>Donate now</button>
             </div>
+        </div>
+    </header>
 
-            <div class="campaign-story">
-                <p><strong>Bismillah…</strong></p>
-                <p>Ramadan is drawing close once again which is a season of mercy, kindness, and quiet acts of goodness that change lives.</p>
-                <p>Last Ramadan, Allah allowed us to come together and support a number of people. Through that small effort, some hearts were eased, some burdens were lightened, and some families smiled... Walhamdulillah.</p>
-                <p>It reminded me that even little acts, when done sincerely, can mean everything to someone else.</p>
-                
-                <p>As we approach this blessed month again, I feel the need to try once more.</p>
+    <main class="page-shell">
+        <div class="title-row">
+            <h1 class="campaign-title">Ramadan Relief Fund</h1>
+            <span class="edition-tag tabular-nums">1448 AH / 2027</span>
+        </div>
 
-                <p style="margin-bottom: 5px;">There are widows struggling silently.</p>
-                <p style="margin-bottom: 5px;">There are orphans with no one to lean on.</p>
-                <p style="margin-bottom: 5px;">There are debtors weighed down by worry.</p>
-                <p>There are families who genuinely don’t know how they’ll get through the next few days.</p>
-
-                <p>This is a simple attempt to reach a few of them after thorough verification.</p>
-
-                <p>There is no fixed target, but even <strong>₦1,000,000</strong> can go a long way when hearts come together. And truly, no amount is too small. Whether it’s ₦100, ₦500, or ₦1,000 — what matters is the intention and the relief it brings.</p>
-
-                <p>This is my own small way of supporting those who need it, and I will also be reaching out to people offline and online, in shā’ Allah.</p>
-
-                <p>If you’re able to join in, please do. If not, your prayers are just as valuable. I’ll be sharing this reminder daily, as a nudge not an obligation.</p>
-
-                <p>May Allah accept from us, multiply every act of kindness, and make this a means of relief for those in need.</p>
-                
-                <p><strong>Jazakumullahu Khayran as you donate.</strong></p>
-
-                <p style="margin-top: 30px; font-weight: 700; color: var(--primary); font-size: 1.1rem; border-top: 1px solid #e2e8f0; padding-top: 20px;">
-                    — Managed by Abu Hayyan
-                </p>
-            </div>
-
-            <div class="feed-container">
-                <div class="feed-header">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" fill="currentColor"/></svg>
-                    Recent Contributions (<span id="count"><%= donations.length %></span>)
+        <div class="gfm-grid">
+            <div class="main-col">
+                <div class="photo-frame">
+                    <img src="/images/banner.jpg" class="hero-img" alt="Clean parboiled white rice grains prepared for Ramadan food relief" width="1280" height="720">
                 </div>
-                <div id="donationFeed">
-                    <% donations.forEach(function(d) { %>
-                        <div class="donation-item">
-                            <div class="d-icon-box">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                            </div>
-                            <div class="d-info">
-                                <span class="d-name"><%= d.donorName %></span>
-                                <div class="d-meta">
-                                    Donated <span class="d-amount">₦<%= d.amount.toLocaleString() %></span>
-                                    <span class="time-ago" data-time="<%= d.createdAt %>"></span>
-                                </div>
-                                <% if(d.comment) { %> 
-                                    <div class="d-comment-text">"<%= d.comment %>"</div> 
-                                <% } %>
-                            </div>
+
+                <!-- Mobile Summary (visible below 860px) -->
+                <div class="mobile-meter">
+                    <div class="meter-header">
+                        <div class="meter-numbers">
+                            <span class="big-amt live-amt tabular-nums">₦<%= raised.toLocaleString('en-NG') %></span>
+                            <div class="goal-meta tabular-nums">₦<%= goal.toLocaleString('en-NG') %> goal · <span class="live-count"><%= totalCount %> <%= totalCount === 1 ? 'donation' : 'donations' %></span></div>
                         </div>
-                    <% }); %>
+                        <div class="progress-ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= Math.round(pct) %>" aria-label="Fundraising progress">
+                            <svg class="progress-ring" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+                                <circle class="progress-ring-track" cx="30" cy="30" r="25" />
+                                <circle class="progress-ring-fill" cx="30" cy="30" r="25" stroke-dasharray="<%= ringCircumference.toFixed(2) %>" stroke-dashoffset="<%= ringOffset.toFixed(2) %>" />
+                            </svg>
+                            <span class="progress-ring-label tabular-nums"><%= Math.round(pct) %>%</span>
+                        </div>
+                    </div>
+
+                    <div class="action-stack">
+                        <button type="button" class="btn-donate-primary" data-open-modal>Donate now</button>
+                        <button type="button" class="btn-share-secondary" data-open-share>Share</button>
+                    </div>
                 </div>
+
+                <div class="organizer-row">
+                    <div class="organizer-avatar" aria-hidden="true">AH</div>
+                    <div class="organizer-text">
+                        <strong>Abu Hayyan</strong> is organizing this fundraiser.
+                    </div>
+                </div>
+
+                <article class="campaign-story">
+                    <p><strong>Bismillah…</strong></p>
+                    <p>Ramadan is here once again, a season of mercy, kindness, and quiet acts of goodness that change lives.</p>
+                    <p>Last Ramadan, Allah allowed us to come together and support a number of people. Through that small effort, some hearts were eased, some burdens were lightened, and some families smiled... Walhamdulillah.</p>
+                    <p>It reminded me that even little acts, when done sincerely, can mean everything to someone else.</p>
+                    <p>With this year’s Ramadan here again, I feel the need to try once more.</p>
+
+                    <ul class="need-lines">
+                        <li>There are widows struggling silently.</li>
+                        <li>There are orphans with no one to lean on.</li>
+                        <li>There are debtors weighed down by worry.</li>
+                        <li>There are families who genuinely don’t know how they’ll get through the next few days.</li>
+                    </ul>
+
+                    <p>This is a simple attempt to reach a few of them after thorough verification.</p>
+                    <p>There is no fixed target, but even <strong>₦<%= goal.toLocaleString('en-NG') %></strong> can go a long way when hearts come together. And truly, no amount is too small. Whether it’s ₦100, ₦500, or ₦1,000 — what matters is the intention and the relief it brings.</p>
+                    <p>This is my own small way of supporting those who need it, and I will also be reaching out to people offline and online, in shā’ Allah.</p>
+                    <p>If you’re able to join in, please do. If not, your prayers are just as valuable. I’ll be sharing this reminder daily, as a nudge not an obligation.</p>
+                    <p>May Allah accept from us, multiply every act of kindness, and make this a means of relief for those in need.</p>
+                    <p><strong>Jazakumullahu Khayran as you donate.</strong></p>
+
+                    <p class="story-signoff">— Managed by Abu Hayyan</p>
+                </article>
+
+                <section id="donations" class="donations-section" aria-labelledby="donations-heading">
+                    <h2 id="donations-heading" class="section-heading">Donations (<span id="count" class="tabular-nums"><%= totalCount %></span>)</h2>
+
+                    <div id="donationFeed" class="donation-feed" aria-live="polite">
+                        <% if (donations.length === 0) { %>
+                            <p id="empty-feed-state" class="empty-feed">No donations recorded yet. Be the first to contribute.</p>
+                        <% } %>
+
+                        <% donations.forEach(function(d) { %>
+                            <div class="donation-item">
+                                <div class="d-icon" aria-hidden="true">
+                                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                                    </svg>
+                                </div>
+                                <div class="d-info">
+                                    <span class="d-name"><%= d.donorName %></span>
+                                    <div class="d-meta">
+                                        <span class="d-amount tabular-nums">₦<%= d.amount.toLocaleString('en-NG') %></span> · <span class="time-ago" data-time="<%= new Date(d.createdAt).toISOString() %>"></span>
+                                    </div>
+                                    <% if (d.comment) { %>
+                                        <div class="d-comment-text"><%= d.comment %></div>
+                                    <% } %>
+                                </div>
+                            </div>
+                        <% }); %>
+                    </div>
+                </section>
             </div>
 
+            <!-- Desktop GoFundMe Sticky Sidebar -->
+            <aside class="sidebar-col" aria-label="Fundraiser progress and actions">
+                <div class="summary-card">
+                    <div class="meter-header">
+                        <div class="meter-numbers">
+                            <span class="big-amt live-amt tabular-nums">₦<%= raised.toLocaleString('en-NG') %></span>
+                            <div class="goal-meta tabular-nums">₦<%= goal.toLocaleString('en-NG') %> goal · <span class="live-count"><%= totalCount %> <%= totalCount === 1 ? 'donation' : 'donations' %></span></div>
+                        </div>
+                        <div class="progress-ring-wrap" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<%= Math.round(pct) %>" aria-label="Fundraising progress">
+                            <svg class="progress-ring" width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+                                <circle class="progress-ring-track" cx="30" cy="30" r="25" />
+                                <circle class="progress-ring-fill" cx="30" cy="30" r="25" stroke-dasharray="<%= ringCircumference.toFixed(2) %>" stroke-dashoffset="<%= ringOffset.toFixed(2) %>" />
+                            </svg>
+                            <span class="progress-ring-label tabular-nums"><%= Math.round(pct) %>%</span>
+                        </div>
+                    </div>
+
+                    <div class="action-stack">
+                        <button type="button" class="btn-donate-primary" data-open-modal>Donate now</button>
+                        <button type="button" class="btn-share-secondary" data-open-share>Share</button>
+                    </div>
+
+                    <% if (donations.length > 0) { %>
+                        <div id="sidebar-recent" class="sidebar-recent">
+                            <% donations.slice(0, 3).forEach(function(d) { %>
+                                <div class="sidebar-donor">
+                                    <div class="d-icon" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+                                        </svg>
+                                    </div>
+                                    <div class="sidebar-donor-info">
+                                        <span class="sidebar-donor-name"><%= d.donorName %></span>
+                                        <span class="sidebar-donor-amt tabular-nums">₦<%= d.amount.toLocaleString('en-NG') %> · <span class="time-ago" data-time="<%= new Date(d.createdAt).toISOString() %>"></span></span>
+                                    </div>
+                                </div>
+                            <% }); %>
+                        </div>
+                        <a href="#donations" class="see-all-pill">See all</a>
+                    <% } %>
+                </div>
+            </aside>
         </div>
-    </div>
+    </main>
 
     <div class="sticky-footer">
         <div class="footer-inner">
-            <div class="footer-info">
-                Raised: <span class="live-amt" style="color:var(--primary)">₦<%= raised.toLocaleString() %></span>
+            <div class="footer-raised">
+                Raised
+                <strong class="live-amt tabular-nums">₦<%= raised.toLocaleString('en-NG') %></strong>
             </div>
-            <button onclick="openModal()" class="btn-donate-sticky">Donate Now</button>
+            <button type="button" class="btn-donate-sticky" data-open-modal>Donate now</button>
         </div>
     </div>
 
-    <div id="modal" class="modal-overlay">
+    <!-- Donation Modal -->
+    <div id="modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
         <div class="modal-box">
-            
-            <div id="donation-form">
-                <div style="display:flex; justify-content:space-between; margin-bottom:15px; align-items:center;">
-                    <h3 style="font-weight:800; font-size:1.2rem; color:var(--primary)">Contribution</h3>
-                    <span onclick="closeModal()" style="font-size:24px; cursor:pointer; color:#94a3b8">&times;</span>
-                </div>
-
-                <div class="preset-grid">
-                    <div class="btn-preset" onclick="setPreset(1000, this)">1k</div>
-                    <div class="btn-preset" onclick="setPreset(2000, this)">2k</div>
-                    <div class="btn-preset" onclick="setPreset(5000, this)">5k</div>
-                    <div class="btn-preset" onclick="setPreset(10000, this)">10k</div>
-                </div>
-
-                <div class="inp-group">
-                    <input type="text" inputmode="numeric" pattern="[0-9]*" id="amt" class="inp" placeholder="Amount (₦)" required>
-                </div>
-                <div class="inp-group">
-                    <input type="email" id="email" class="inp" placeholder="Email" required>
-                </div>
-                <div class="inp-group">
-                    <input type="text" id="name" class="inp" placeholder="Name (Optional)">
-                </div>
-                <div class="inp-group">
-                    <input type="text" id="comment" class="inp" placeholder="Prayer (Optional)">
-                </div>
-
-                <button onclick="pay()" class="btn-pay">DONATE NOW</button>
-                
-                <div style="text-align:center; font-size:0.75rem; color:#64748b; margin-top:10px;">
-                    Managed by Abu Hayyan. 100% to beneficiaries.
-                </div>
+            <div class="modal-head">
+                <h2 id="modal-heading" class="modal-title">Donate</h2>
+                <button type="button" class="btn-close" data-close-modal aria-label="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
             </div>
 
-            <div id="success-message" style="display:none; text-align:center; padding:10px;">
-                <div style="font-size:50px; margin-bottom:10px;">🎉</div>
-                <h3 style="color:var(--primary); font-weight:800; font-size:1.4rem; margin-bottom:10px;">JazaakAllahu Khairan!</h3>
-                <p style="color:#475569; font-size:0.95rem; line-height:1.4;">May Allah accept your sadaqah, purify your wealth, and grant you ease.</p>
-                <div style="margin-top:20px; padding:10px; background:var(--primary-light); border-radius:8px;">
-                    <p style="font-weight:700; color:var(--primary); font-size:0.9rem;">Managed by Abu Hayyan</p>
+            <div id="donation-form-step">
+                <div class="channel-tabs" role="tablist" aria-label="Payment method">
+                    <button type="button" role="tab" aria-selected="true" class="channel-tab is-active" data-channel="bank_transfer">Bank Transfer</button>
+                    <button type="button" role="tab" aria-selected="false" class="channel-tab" data-channel="card">Card / USSD</button>
                 </div>
-                <button onclick="closeModal()" class="btn-preset" style="margin-top:15px; width:100%; background:var(--bg-gray);">Close</button>
+
+                <p id="channel-note" class="channel-note">
+                    We generate a single-use account number you can transfer to from any bank app.
+                </p>
+
+                <form id="donation-form" novalidate>
+                    <div class="preset-grid" role="group" aria-label="Preset amounts">
+                        <button type="button" class="btn-preset tabular-nums" data-amount="1000">₦1,000</button>
+                        <button type="button" class="btn-preset tabular-nums" data-amount="2000">₦2,000</button>
+                        <button type="button" class="btn-preset tabular-nums" data-amount="5000">₦5,000</button>
+                        <button type="button" class="btn-preset tabular-nums" data-amount="10000">₦10,000</button>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="amt" class="field-label">Amount (₦)</label>
+                        <input type="number" inputmode="numeric" min="100" step="1" id="amt" class="inp tabular-nums" placeholder="e.g. 5000" required>
+                    </div>
+
+                    <div class="field-group">
+                        <label for="name" class="field-label">Name <span class="field-optional">(Optional)</span></label>
+                        <input type="text" id="name" class="inp" maxlength="80" placeholder="Leave blank for Anonymous" autocomplete="name">
+                    </div>
+
+                    <div class="field-group">
+                        <label for="comment" class="field-label">Prayer or note <span class="field-optional">(Optional)</span></label>
+                        <input type="text" id="comment" class="inp" maxlength="280" placeholder="Optional message">
+                    </div>
+
+                    <div id="form-error" class="form-error" role="alert"></div>
+
+                    <button type="submit" id="btn-submit-donation" class="btn-pay">Get account number</button>
+                </form>
             </div>
 
+            <div id="transfer-details-step" class="is-hidden">
+                <div id="transfer-status-bar" class="transfer-status-bar">
+                    <span id="transfer-status-text">Single-use transfer account</span>
+                    <span id="transfer-countdown" class="tabular-nums">60:00 left</span>
+                </div>
+
+                <div class="transfer-card">
+                    <div class="transfer-row">
+                        <span class="transfer-key">Bank</span>
+                        <span id="tx-bank-name" class="transfer-val">—</span>
+                    </div>
+                    <div class="transfer-row">
+                        <span class="transfer-key">Account number</span>
+                        <div class="account-num-wrap">
+                            <span id="tx-account-number" class="account-num tabular-nums">—</span>
+                            <button type="button" id="btn-copy-account" class="btn-copy">Copy</button>
+                        </div>
+                    </div>
+                    <div class="transfer-row">
+                        <span class="transfer-key">Account name</span>
+                        <span id="tx-account-name" class="transfer-val">—</span>
+                    </div>
+                    <div class="transfer-row">
+                        <span class="transfer-key">Amount</span>
+                        <span id="tx-amount" class="transfer-val tabular-nums">—</span>
+                    </div>
+                </div>
+
+                <p class="channel-note">
+                    Transfer the exact amount from your bank app. This account belongs to this donation only and updates automatically once received.
+                </p>
+
+                <button type="button" id="btn-verify-transfer" class="btn-pay">I've sent the money</button>
+                <button type="button" id="btn-back-to-form" class="btn-secondary-outline">Go back</button>
+            </div>
+
+            <div id="success-message-step" class="success-panel is-hidden">
+                <div class="success-badge" aria-hidden="true">
+                    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"/>
+                    </svg>
+                </div>
+                <p id="success-confirmed-amt" class="success-amt tabular-nums is-hidden"></p>
+                <h3 class="success-title">Jazakumullahu Khayran!</h3>
+                <p class="success-copy">Thank you for your contribution. May Allah accept your sadaqah, purify your wealth, and grant you ease.</p>
+                <p class="success-organizer">Managed by Abu Hayyan</p>
+                <button type="button" class="btn-pay" data-close-modal>Done</button>
+            </div>
         </div>
     </div>
 
-    <script>
-        const publicKey = "<%= publicKey %>";
-        const socket = io();
+    <!-- Share Modal -->
+    <div id="share-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="share-heading">
+        <div class="modal-box share-modal-box">
+            <div class="modal-head">
+                <h2 id="share-heading" class="modal-title">Share fundraiser</h2>
+                <button type="button" class="btn-close" data-close-share aria-label="Close">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="18" y1="6" x2="6" y2="18"/>
+                        <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                </button>
+            </div>
 
-        // --- TIME AGO FUNCTION ---
-        function timeAgo(dateString) {
-            if(!dateString) return '';
-            const date = new Date(dateString);
-            const seconds = Math.floor((new Date() - date) / 1000);
-            
-            let interval = seconds / 31536000;
-            if (interval > 1) return Math.floor(interval) + " years ago";
-            interval = seconds / 2592000;
-            if (interval > 1) return Math.floor(interval) + " months ago";
-            interval = seconds / 86400;
-            if (interval > 1) return Math.floor(interval) + " days ago";
-            interval = seconds / 3600;
-            if (interval > 1) return Math.floor(interval) + " hours ago";
-            interval = seconds / 60;
-            if (interval > 1) return Math.floor(interval) + " mins ago";
-            return "Just now";
-        }
+            <p class="channel-note">Choose where you would like to share this campaign.</p>
 
-        // Run on load to format existing dates
-        document.addEventListener("DOMContentLoaded", () => {
-            document.querySelectorAll('.time-ago').forEach(el => {
-                const raw = el.getAttribute('data-time');
-                if(raw) el.innerText = " • " + timeAgo(raw);
-            });
-        });
+            <div class="share-platform-grid">
+                <a id="share-whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="share-tile">
+                    <span class="share-icon share-icon-wa" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M12.04 2C6.51 2 2.04 6.48 2.04 12c0 1.77.46 3.5 1.34 5.02L2 22l5.12-1.34A9.96 9.96 0 0 0 12.04 22c5.52 0 10-4.48 10-10S17.56 2 12.04 2Zm5.84 14.18c-.24.69-1.42 1.32-1.97 1.4-.5.07-1.15.1-1.86-.12-.43-.14-.98-.32-1.69-.63-2.97-1.28-4.91-4.27-5.06-4.47-.15-.2-1.21-1.61-1.21-3.07 0-1.46.76-2.18 1.03-2.48.27-.3.59-.37.79-.37h.57c.18 0 .43-.07.67.51.24.59.84 2.05.91 2.2.08.15.13.33.03.53-.1.2-.15.32-.3.5-.15.17-.31.39-.45.52-.15.15-.3.31-.13.61.18.3.78 1.29 1.67 2.08 1.15 1.02 2.11 1.34 2.41 1.49.3.15.48.13.66-.08.18-.2.76-.89.96-1.19.2-.3.4-.25.68-.15.27.1 1.75.83 2.05.98.3.15.5.22.58.35.07.12.07.72-.17 1.41Z"/>
+                        </svg>
+                    </span>
+                    <span>WhatsApp</span>
+                </a>
 
-        function openModal() { 
-            document.getElementById('modal').style.display = 'flex'; 
-            document.getElementById('donation-form').style.display = 'block';
-            document.getElementById('success-message').style.display = 'none';
-        }
-        function closeModal() { document.getElementById('modal').style.display = 'none'; }
-        
-        function setPreset(amount, btn) {
-            document.getElementById('amt').value = amount;
-            document.querySelectorAll('.btn-preset').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        }
+                <a id="share-x" href="#" target="_blank" rel="noopener noreferrer" class="share-tile">
+                    <span class="share-icon share-icon-x" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/>
+                        </svg>
+                    </span>
+                    <span>X</span>
+                </a>
 
-        socket.on('new_donation', (data) => {
-            document.querySelectorAll('.live-amt').forEach(el => el.innerText = "₦" + data.totalRaised.toLocaleString());
-            document.querySelectorAll('.live-bar').forEach(el => el.style.width = ((data.totalRaised / <%= goal %>) * 100) + "%");
-            
-            const count = document.getElementById('count');
-            count.innerText = parseInt(count.innerText) + 1;
+                <a id="share-facebook" href="#" target="_blank" rel="noopener noreferrer" class="share-tile">
+                    <span class="share-icon share-icon-fb" aria-hidden="true">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.99 3.66 9.13 8.44 9.88v-6.99H7.9V12h2.54V9.8c0-2.5 1.49-3.89 3.78-3.89 1.09 0 2.24.2 2.24.2v2.46h-1.26c-1.24 0-1.63.77-1.63 1.56V12h2.78l-.44 2.89h-2.34v6.99C18.34 21.13 22 16.99 22 12Z"/>
+                        </svg>
+                    </span>
+                    <span>Facebook</span>
+                </a>
 
-            const feed = document.getElementById('donationFeed');
-            const item = `
-                <div class="donation-item" style="background-color: var(--primary-light); border-radius:12px; padding: 15px;">
-                    <div class="d-icon-box" style="background:white;">
-                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
-                    </div>
-                    <div class="d-info">
-                        <span class="d-name">${data.donorName}</span>
-                        <div class="d-meta">
-                            Donated <span class="d-amount">₦${data.amount.toLocaleString()}</span> • Just now
-                        </div>
-                        ${data.comment ? `<div class="d-comment-text" style="background:white;">"${data.comment}"</div>` : ''}
-                    </div>
-                </div>`;
-            feed.insertAdjacentHTML('afterbegin', item);
-        });
+                <button type="button" id="share-instagram" class="share-tile">
+                    <span class="share-icon share-icon-ig" aria-hidden="true">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"/>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/>
+                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/>
+                        </svg>
+                    </span>
+                    <span>Instagram</span>
+                </button>
+            </div>
 
-        async function pay() {
-            const amount = document.getElementById('amt').value;
-            const email = document.getElementById('email').value;
-            const name = document.getElementById('name').value;
-            const comment = document.getElementById('comment').value;
+            <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
 
-            if(!amount || !email) return alert("Please enter Amount and Email");
+            <div class="copy-link-row">
+                <input type="text" id="share-link-input" class="inp copy-link-inp" value="<%= shareUrl %>" readonly aria-label="Campaign link">
+                <button type="button" id="btn-copy-share-link" class="btn-copy-link">Copy link</button>
+            </div>
+        </div>
+    </div>
 
-            try {
-                const res = await fetch('/donate', {
-                    method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
-                    body: JSON.stringify({ amount, email, name, comment })
-                });
-                const data = await res.json();
-
-                const handler = PaystackPop.setup({
-                    key: publicKey,
-                    email: email,
-                    amount: amount * 100,
-                    ref: data.reference,
-                    callback: function() {
-                        document.getElementById('donation-form').style.display = 'none';
-                        document.getElementById('success-message').style.display = 'block';
-                    }
-                });
-                handler.openIframe();
-            } catch(e) {
-                alert("Error processing request. Please try again.");
-            }
-        }
-    </script>
-    
-    <script>
-        document.addEventListener('contextmenu', event => event.preventDefault());
-        document.onkeydown = function(e) {
-            if (e.keyCode == 123) return false;
-            if (e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false;
-            if (e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) return false;
-            if (e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false;
-        }
-    </script>
 </body>
 </html>

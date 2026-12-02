@@ -1,159 +1,580 @@
 const express = require('express');
 const http = require('http');
-const { Server } = require('socket.io');
-const { PrismaClient } = require('@prisma/client');
+const path = require('path');
 const crypto = require('crypto');
+const axios = require('axios');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const cors = require('cors');
+const { Server } = require('socket.io');
+const { PrismaClient } = require('@prisma/client');
 require('dotenv').config();
 
-// Initialize App & Database
 const app = express();
 const server = http.createServer(app);
-const io = new Server(server);
 const prisma = new PrismaClient();
 
-// --- MIDDLEWARE ---
+// Trust first proxy (Coolify / Traefik / Cloudflare) for accurate IPs & HTTPS detection
+app.set('trust proxy', 1);
 
-// Security headers (Modified to allow Paystack inline scripts)
+const PORT = Number(process.env.PORT) || 3000;
+const CAMPAIGN_GOAL = Math.max(1000, Number(process.env.CAMPAIGN_GOAL) || 1000000);
+const PAYSTACK_PUBLIC_KEY = (process.env.PAYSTACK_PUBLIC_KEY || '').trim();
+const PAYSTACK_SECRET_KEY = (process.env.PAYSTACK_SECRET_KEY || '').trim();
+const PAYSTACK_DEFAULT_EMAIL = (process.env.PAYSTACK_DEFAULT_EMAIL || 'donations@abuhayyan.org').trim();
+const MIN_DONATION_NGN = 100;
+const MAX_DONATION_NGN = 50000000;
+const TRANSFER_EXPIRY_MINUTES = 60;
+const REFERENCE_REGEX = /^RAMADAN-[A-F0-9]{12}$/;
+const SAFE_HOST_REGEX = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/;
+
+if (!PAYSTACK_PUBLIC_KEY || !PAYSTACK_SECRET_KEY) {
+  console.warn('[startup] PAYSTACK_PUBLIC_KEY or PAYSTACK_SECRET_KEY is not set. Payment routes will return 503 until configured.');
+}
+
+// Parse explicit CORS allowlist from APP_URL / ALLOWED_ORIGINS
+function getAllowedOrigins() {
+  const raw = process.env.ALLOWED_ORIGINS || process.env.APP_URL || '';
+  return raw
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+}
+
+const allowedOrigins = getAllowedOrigins();
+
+const io = new Server(server, {
+  cors: allowedOrigins.length > 0
+    ? { origin: allowedOrigins, methods: ['GET', 'POST'] }
+    : undefined,
+});
+
+// Security Headers + Strict CSP
 app.use(helmet({
-    contentSecurityPolicy: false, 
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'", 'https://js.paystack.co', 'https://checkout.paystack.com'],
+      styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://paystack.com', 'https://*.paystack.com'],
+      fontSrc: ["'self'", 'https://fonts.gstatic.com'],
+      imgSrc: ["'self'", 'data:', 'https://checkout.paystack.com', 'https://*.paystack.com'],
+      connectSrc: ["'self'", 'ws:', 'wss:', 'https://api.paystack.co', 'https://checkout.paystack.com'],
+      frameSrc: ["'self'", 'https://checkout.paystack.com', 'https://standard.paystack.co', 'https://js.paystack.co'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      formAction: ["'self'"],
+    },
+  },
+  crossOriginEmbedderPolicy: false,
 }));
 
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(cors({
+  origin(origin, callback) {
+    // Allow non-browser requests or same-origin requests without Origin header
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  },
+}));
 
-// Serve static files (CSS, Images)
-app.use(express.static('public'));
+// Capture exact rawBody bytes for Paystack HMAC-SHA512 webhook verification
+app.use(express.json({
+  limit: '100kb',
+  verify: (req, _res, buf) => {
+    req.rawBody = buf;
+  },
+}));
+app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-// Set View Engine
+// Static assets & EJS view engine
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
+}));
 app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
 
-// Rate limiting to prevent spam
-const limiter = rateLimit({
-    windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 200 // limit each IP to 200 requests per window
+// Rate Limiting
+const generalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
 });
-app.use(limiter);
 
+const donateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many donation attempts. Please wait a few minutes and try again.' },
+});
+
+const statusLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many status checks. Please wait a moment.' },
+});
+
+app.use((req, res, next) => {
+  if (req.path === '/paystack/webhook' || req.path === '/health') return next();
+  return generalLimiter(req, res, next);
+});
+
+// --- HELPERS ---
+
+function resolveCanonicalBaseUrl(req) {
+  const configured = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (configured && /^https?:\/\/[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(configured)) {
+    return configured;
+  }
+  const rawHost = String(req.headers.host || '').trim();
+  const safeHost = SAFE_HOST_REGEX.test(rawHost) ? rawHost : `localhost:${PORT}`;
+  const proto = req.protocol === 'https' ? 'https' : 'http';
+  return `${proto}://${safeHost}`;
+}
+
+function stripControlChars(str) {
+  return str.replace(/[\u0000-\u001F\u007F]/g, '').trim();
+}
+
+function validateDonationInput(body) {
+  if (!body || typeof body !== 'object') {
+    return { error: 'Invalid request payload.' };
+  }
+
+  if (typeof body.amount !== 'number' && typeof body.amount !== 'string') {
+    return { error: `Please enter an amount between ₦${MIN_DONATION_NGN.toLocaleString()} and ₦${MAX_DONATION_NGN.toLocaleString()}.` };
+  }
+
+  const rawAmount = typeof body.amount === 'string'
+    ? body.amount.replace(/,/g, '').trim()
+    : body.amount;
+  const parsedAmount = rawAmount === '' ? NaN : Number(rawAmount);
+
+  if (!Number.isFinite(parsedAmount) || parsedAmount < MIN_DONATION_NGN || parsedAmount > MAX_DONATION_NGN) {
+    return { error: `Please enter an amount between ₦${MIN_DONATION_NGN.toLocaleString()} and ₦${MAX_DONATION_NGN.toLocaleString()}.` };
+  }
+
+  const amountKobo = Math.round(parsedAmount * 100);
+  const amount = amountKobo / 100;
+
+  const rawEmail = typeof body.email === 'string' ? stripControlChars(body.email).toLowerCase() : '';
+  const email = (rawEmail && rawEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))
+    ? rawEmail
+    : PAYSTACK_DEFAULT_EMAIL;
+
+  const rawName = typeof body.name === 'string' ? stripControlChars(body.name) : '';
+  const donorName = rawName ? rawName.slice(0, 80) : 'Anonymous';
+
+  const rawComment = typeof body.comment === 'string' ? stripControlChars(body.comment) : '';
+  const comment = rawComment ? rawComment.slice(0, 280) : null;
+
+  return {
+    data: {
+      amount,
+      amountKobo,
+      email,
+      donorName,
+      comment,
+    },
+  };
+}
+
+function generateReference() {
+  return `RAMADAN-${crypto.randomBytes(6).toString('hex').toUpperCase()}`;
+}
+
+function verifyPaystackSignature(rawBody, signatureHeader) {
+  if (!PAYSTACK_SECRET_KEY || !Buffer.isBuffer(rawBody) || typeof signatureHeader !== 'string') {
+    return false;
+  }
+  const expected = crypto
+    .createHmac('sha512', PAYSTACK_SECRET_KEY)
+    .update(rawBody)
+    .digest('hex');
+
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const receivedBuf = Buffer.from(signatureHeader.trim().toLowerCase(), 'utf8');
+  if (expectedBuf.length !== receivedBuf.length) return false;
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
+}
+
+/**
+ * Atomically and idempotently confirms a pending donation after verifying
+ * Paystack payment status, currency, and paid kobo amount.
+ */
+async function confirmDonation(reference, paystackData) {
+  if (!reference || !REFERENCE_REGEX.test(String(reference)) || !paystackData || paystackData.status !== 'success') {
+    return { confirmed: false, status: 'pending' };
+  }
+
+  if (paystackData.reference && String(paystackData.reference) !== reference) {
+    console.warn(`[security] Reference mismatch: expected ${reference}, got ${paystackData.reference}`);
+    return { confirmed: false, status: 'failed' };
+  }
+
+  if (paystackData.metadata?.campaign && paystackData.metadata.campaign !== 'ramadan-relief') {
+    return { confirmed: false, status: 'ignored' };
+  }
+
+  if (paystackData.currency && String(paystackData.currency).toUpperCase() !== 'NGN') {
+    console.warn(`[security] Currency mismatch for ${reference}: ${paystackData.currency}`);
+    return { confirmed: false, status: 'failed' };
+  }
+
+  const existing = await prisma.donation.findUnique({ where: { reference } });
+  if (!existing) {
+    return { confirmed: false, status: 'not_found' };
+  }
+
+  if (existing.status === 'success') {
+    return { confirmed: true, status: 'success', duplicate: true };
+  }
+
+  const expectedKobo = existing.amountKobo ?? Math.round(existing.amount * 100);
+  const paidKobo = Number(paystackData.amount);
+  if (!Number.isFinite(paidKobo) || paidKobo < expectedKobo) {
+    console.warn(`[security] Amount mismatch for ${reference}: expected ${expectedKobo} kobo, got ${paidKobo} kobo`);
+    await prisma.donation.updateMany({
+      where: { reference, status: 'pending' },
+      data: { status: 'failed' },
+    });
+    return { confirmed: false, status: 'failed' };
+  }
+
+  const channel = paystackData.channel === 'bank_transfer' ? 'bank_transfer' : (paystackData.channel || existing.paymentChannel);
+
+  // Atomic conditional update prevents duplicate Socket.IO broadcasts on concurrent webhook + verify calls
+  const updateResult = await prisma.donation.updateMany({
+    where: { reference, status: 'pending' },
+    data: {
+      status: 'success',
+      paymentChannel: channel,
+      paidAt: new Date(),
+    },
+  });
+
+  if (updateResult.count === 1) {
+    const stats = await prisma.donation.aggregate({
+      _sum: { amount: true },
+      _count: { id: true },
+      where: { status: 'success' },
+    });
+
+    io.emit('new_donation', {
+      donorName: existing.donorName,
+      amount: existing.amount,
+      comment: existing.comment,
+      totalRaised: stats._sum.amount || 0,
+      totalCount: stats._count.id || 0,
+    });
+  }
+
+  return { confirmed: true, status: 'success' };
+}
 
 // --- ROUTES ---
 
-// 1. HOME PAGE
+// Healthcheck for Docker & Coolify
+app.get('/health', async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({ status: 'ok' });
+  } catch (error) {
+    console.error('[health] Database check failed:', error.message);
+    res.status(503).json({ status: 'error' });
+  }
+});
+
+// Home page
 app.get('/', async (req, res) => {
-    try {
-        // Calculate Total Raised (Only successful payments)
-        const total = await prisma.donation.aggregate({
-            _sum: { amount: true },
-            where: { status: 'success' }
-        });
+  try {
+    const [stats, recentDonations] = await Promise.all([
+      prisma.donation.aggregate({
+        _sum: { amount: true },
+        _count: { id: true },
+        where: { status: 'success' },
+      }),
+      prisma.donation.findMany({
+        where: { status: 'success' },
+        orderBy: { createdAt: 'desc' },
+        take: 50,
+        select: {
+          donorName: true,
+          amount: true,
+          comment: true,
+          createdAt: true,
+        },
+      }),
+    ]);
 
-        // Get Recent 50 Donations
-        const recentDonations = await prisma.donation.findMany({
-            where: { status: 'success' },
-            orderBy: { createdAt: 'desc' },
-            take: 50
-        });
+    const raised = stats._sum.amount || 0;
+    const totalCount = stats._count.id || 0;
+    const baseUrl = resolveCanonicalBaseUrl(req);
 
-        // Render the page
-        res.render('index', { 
-            raised: total._sum.amount || 0,
-            goal: 1000000, // 1 Million Naira Goal
-            donations: recentDonations,
-            publicKey: process.env.PAYSTACK_PUBLIC_KEY,
-            host: req.headers.host // <--- This makes the Share Button link work automatically
-        });
-
-    } catch (error) {
-        console.error("Error loading home page:", error);
-        res.status(500).send("System is currently under maintenance. Please check back shortly.");
-    }
+    res.render('index', {
+      raised,
+      totalCount,
+      goal: CAMPAIGN_GOAL,
+      donations: recentDonations,
+      publicKey: PAYSTACK_PUBLIC_KEY,
+      shareUrl: baseUrl,
+      ogImageUrl: `${baseUrl}/images/banner.jpg`,
+    });
+  } catch (error) {
+    console.error('[home] Error loading campaign page:', error.message);
+    res.status(500).send('System is currently under maintenance. Please check back shortly.');
+  }
 });
 
-// 2. CREATE PENDING DONATION
-app.post('/donate', async (req, res) => {
-    const { email, amount, name, comment } = req.body;
-    
-    // Validation
-    if(!amount || amount < 100) return res.status(400).json({error: "Minimum donation is ₦100"});
-    if(!email) return res.status(400).json({error: "Email is required"});
+// Channel A: Single-Use Pay with Bank Transfer (Paystack Charge API)
+app.post('/donate/transfer', donateLimiter, async (req, res) => {
+  if (!PAYSTACK_SECRET_KEY) {
+    return res.status(503).json({ error: 'Payment gateway is not configured yet.' });
+  }
 
-    try {
-        // Create unique reference for Paystack
-        const reference = 'RAMADAN-' + Date.now() + '-' + Math.floor(Math.random() * 10000);
+  const validation = validateDonationInput(req.body);
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error });
+  }
 
-        // Save to DB as 'pending'
-        await prisma.donation.create({
-            data: {
-                amount: parseFloat(amount),
-                email: email,
-                donorName: name || "Anonymous", // Default to Anonymous if empty
-                comment: comment || null,
-                reference: reference,
-                status: 'pending'
-            }
-        });
+  const clean = validation.data;
+  const reference = generateReference();
+  const expiresAt = new Date(Date.now() + TRANSFER_EXPIRY_MINUTES * 60 * 1000);
 
-        res.json({ reference });
+  try {
+    await prisma.donation.create({
+      data: {
+        amount: clean.amount,
+        amountKobo: clean.amountKobo,
+        currency: 'NGN',
+        email: clean.email,
+        donorName: clean.donorName,
+        comment: clean.comment,
+        reference,
+        paymentChannel: 'bank_transfer',
+        status: 'pending',
+      },
+    });
 
-    } catch (error) {
-        console.error("Error creating donation:", error);
-        res.status(500).json({ error: "Database error" });
+    const paystackResp = await axios.post(
+      'https://api.paystack.co/charge',
+      {
+        email: clean.email,
+        amount: clean.amountKobo,
+        currency: 'NGN',
+        reference,
+        metadata: {
+          donor_name: clean.donorName,
+          campaign: 'ramadan-relief',
+          custom_fields: [
+            {
+              display_name: 'Donor Name',
+              variable_name: 'donor_name',
+              value: clean.donorName,
+            },
+          ],
+        },
+        bank_transfer: {
+          account_expires_at: expiresAt.toISOString(),
+        },
+      },
+      {
+        headers: {
+          Authorization: `Bearer ${PAYSTACK_SECRET_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        timeout: 15000,
+      }
+    );
+
+    const payload = paystackResp.data;
+    const bt = payload?.data?.bank_transfer;
+
+    if (!payload?.status || !bt?.account_number || !bt?.bank_name) {
+      await prisma.donation.updateMany({
+        where: { reference, status: 'pending' },
+        data: { status: 'failed' },
+      });
+      return res.status(502).json({
+        error: 'Unable to generate a transfer account right now. Please try paying with Card / Online instead.',
+      });
     }
+
+    return res.json({
+      reference,
+      amount: clean.amount,
+      currency: 'NGN',
+      expiresAt: expiresAt.toISOString(),
+      bankTransfer: {
+        accountNumber: String(bt.account_number),
+        accountName: String(bt.account_name || 'Paystack Checkout'),
+        bankName: String(bt.bank_name),
+      },
+    });
+  } catch (error) {
+    await prisma.donation.updateMany({
+      where: { reference, status: 'pending' },
+      data: { status: 'failed' },
+    }).catch(() => {});
+
+    const status = error.response?.status;
+    console.error('[donate/transfer] Paystack charge error:', status || error.message);
+    return res.status(502).json({
+      error: 'Could not reach the bank transfer service. Please try again or choose Card / Online.',
+    });
+  }
 });
 
-// 3. PAYSTACK WEBHOOK (The Magic: Verifies Payment & Updates Bar)
-app.post('/paystack/webhook', async (req, res) => {
+// Channel B: Card / USSD / Online via Paystack Inline
+app.post('/donate/initialize', donateLimiter, async (req, res) => {
+  if (!PAYSTACK_PUBLIC_KEY || !PAYSTACK_SECRET_KEY) {
+    return res.status(503).json({ error: 'Payment gateway is not configured yet.' });
+  }
+
+  const validation = validateDonationInput(req.body);
+  if (validation.error) {
+    return res.status(400).json({ error: validation.error });
+  }
+
+  const clean = validation.data;
+  const reference = generateReference();
+
+  try {
+    await prisma.donation.create({
+      data: {
+        amount: clean.amount,
+        amountKobo: clean.amountKobo,
+        currency: 'NGN',
+        email: clean.email,
+        donorName: clean.donorName,
+        comment: clean.comment,
+        reference,
+        paymentChannel: 'card',
+        status: 'pending',
+      },
+    });
+
+    return res.json({
+      reference,
+      amountKobo: clean.amountKobo,
+      email: clean.email,
+    });
+  } catch (error) {
+    console.error('[donate/initialize] Database error:', error.message);
+    return res.status(500).json({ error: 'Could not prepare your donation. Please try again.' });
+  }
+});
+
+// Poll or manually verify donation status (exposes zero PII)
+app.get('/donate/:reference/status', statusLimiter, async (req, res) => {
+  const reference = String(req.params.reference || '').trim();
+  if (!REFERENCE_REGEX.test(reference)) {
+    return res.status(400).json({ error: 'Invalid payment reference.' });
+  }
+
+  try {
+    const donation = await prisma.donation.findUnique({
+      where: { reference },
+      select: { status: true },
+    });
+
+    if (!donation) {
+      return res.status(404).json({ error: 'Donation reference not found.' });
+    }
+
+    if (donation.status !== 'pending' || !PAYSTACK_SECRET_KEY) {
+      return res.json({ status: donation.status });
+    }
+
+    // Fallback verification against Paystack API in case webhook delivery is delayed
     try {
-        const secret = process.env.PAYSTACK_SECRET_KEY;
-        
-        // 1. Verify the signature (Security check)
-        const hash = crypto.createHmac('sha512', secret)
-            .update(JSON.stringify(req.body))
-            .digest('hex');
-
-        if (hash == req.headers['x-paystack-signature']) {
-            const event = req.body;
-            
-            // 2. Check if payment was successful
-            if (event.event === 'charge.success') {
-                const reference = event.data.reference;
-                
-                // 3. Update Database to 'success'
-                // We use updateMany in case of duplicate references, though unique constraint prevents it.
-                // Using standard update with try/catch is safer.
-                const updatedDonation = await prisma.donation.update({
-                    where: { reference: reference },
-                    data: { status: 'success' }
-                });
-
-                // 4. Calculate New Total
-                const total = await prisma.donation.aggregate({
-                    _sum: { amount: true },
-                    where: { status: 'success' }
-                });
-
-                // 5. Broadcast to all connected users (Live Update)
-                io.emit('new_donation', {
-                    donorName: updatedDonation.donorName,
-                    amount: updatedDonation.amount,
-                    comment: updatedDonation.comment,
-                    totalRaised: total._sum.amount
-                });
-                
-                console.log(`Payment Verified: ₦${updatedDonation.amount} from ${updatedDonation.donorName}`);
-            }
+      const verifyResp = await axios.get(
+        `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+        {
+          headers: { Authorization: `Bearer ${PAYSTACK_SECRET_KEY}` },
+          timeout: 10000,
         }
-        res.sendStatus(200); // Always return 200 to Paystack
-    } catch (error) {
-        // Don't crash the server if webhook fails
-        console.error("Webhook Error:", error.message);
-        res.sendStatus(200); 
+      );
+
+      const txData = verifyResp.data?.data;
+      if (txData?.status === 'success') {
+        const result = await confirmDonation(reference, txData);
+        return res.json({ status: result.status });
+      }
+      if (txData?.status === 'failed') {
+        await prisma.donation.updateMany({
+          where: { reference, status: 'pending' },
+          data: { status: 'failed' },
+        });
+        return res.json({ status: 'failed' });
+      }
+    } catch (verifyErr) {
+      // Paystack returns 400/404 for unpaid pending charges before transfer arrives
+      if (verifyErr.response?.status && verifyErr.response.status >= 500) {
+        console.warn('[donate/status] Paystack verify temporary error:', verifyErr.response.status);
+      }
     }
+
+    return res.json({ status: 'pending' });
+  } catch (error) {
+    console.error('[donate/status] Error:', error.message);
+    return res.status(500).json({ error: 'Unable to check payment status right now.' });
+  }
 });
 
-// Start Server
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+// Paystack Webhook (Cryptographic raw-body HMAC-SHA512 + atomic confirmation)
+app.post('/paystack/webhook', async (req, res) => {
+  if (!PAYSTACK_SECRET_KEY) {
+    return res.sendStatus(503);
+  }
+
+  const signature = req.headers['x-paystack-signature'];
+  if (!verifyPaystackSignature(req.rawBody, signature)) {
+    return res.sendStatus(401);
+  }
+
+  try {
+    const event = req.body;
+    const reference = String(event?.data?.reference || '').trim();
+
+    // Ignore webhook events from other apps sharing the same Paystack account
+    if (!REFERENCE_REGEX.test(reference)) {
+      return res.sendStatus(200);
+    }
+
+    if (event?.event === 'charge.success') {
+      const result = await confirmDonation(reference, event.data);
+      if (result.confirmed && !result.duplicate) {
+        console.log(`[webhook] Confirmed donation ${reference}`);
+      }
+    } else if (event?.event === 'charge.failed' || event?.event === 'bank.transfer.rejected') {
+      await prisma.donation.updateMany({
+        where: { reference, status: 'pending' },
+        data: { status: 'failed' },
+      });
+    }
+
+    return res.sendStatus(200);
+  } catch (error) {
+    console.error('[webhook] Processing error:', error.message);
+    return res.sendStatus(500);
+  }
+});
+
+const activeServer = server.listen(PORT, () => {
+  console.log(`Ramadan Relief server listening on port ${PORT}`);
+});
+
+async function shutdown(signal) {
+  console.log(`[shutdown] Received ${signal}, closing server...`);
+  activeServer.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));

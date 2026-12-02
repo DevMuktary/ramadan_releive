@@ -1,4 +1,4 @@
-// inside prisma/schema.prisma
+// Prisma schema for Ramadan Relief Fund
 
 generator client {
   provider = "prisma-client-js"
@@ -10,12 +10,19 @@ datasource db {
 }
 
 model Donation {
-  id        Int      @id @default(autoincrement())
-  donorName String   @default("Anonymous")
-  amount    Float
-  email     String?
-  comment   String?
-  reference String   @unique
-  status    String   @default("pending") // pending, success, failed
-  createdAt DateTime @default(now())
+  id             Int       @id @default(autoincrement())
+  donorName      String    @default("Anonymous")
+  amount         Float
+  amountKobo     Int?
+  currency       String    @default("NGN")
+  email          String?
+  comment        String?
+  reference      String    @unique
+  paymentChannel String    @default("card") // bank_transfer, card
+  status         String    @default("pending") // pending, success, failed
+  paidAt         DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @default(now()) @updatedAt
+
+  @@index([status, createdAt])
 }
