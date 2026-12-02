@@ -60,7 +60,7 @@ jobs:
             exit 0
           fi
           if [ -n "$COOLIFY_API_TOKEN" ]; then
-            curl -fsSL -X GET "$COOLIFY_WEBHOOK_URL" -H "Authorization: Bearer $COOLIFY_API_TOKEN"
+            curl -fsSL -X POST "$COOLIFY_WEBHOOK_URL" -H "Authorization: Bearer $COOLIFY_API_TOKEN"
           else
-            curl -fsSL -X GET "$COOLIFY_WEBHOOK_URL"
+            curl -fsSL -X POST "$COOLIFY_WEBHOOK_URL"
           fi
