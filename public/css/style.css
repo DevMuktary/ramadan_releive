@@ -502,49 +502,6 @@ body {
   background: var(--surface-muted);
 }
 
-/* Sticky Mobile Bottom Bar */
-.sticky-footer {
-  display: none;
-  position: fixed;
-  inset: auto 0 0 0;
-  z-index: 35;
-  background: var(--bg);
-  border-top: 1px solid var(--border);
-  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
-}
-
-.footer-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.footer-raised {
-  font-size: 0.8rem;
-  color: var(--ink-secondary);
-}
-
-.footer-raised strong {
-  display: block;
-  font-size: 1rem;
-  color: var(--ink);
-}
-
-.btn-donate-sticky {
-  background: var(--primary);
-  color: #ffffff;
-  border: none;
-  padding: 11px 24px;
-  min-height: 44px;
-  border-radius: 9999px;
-  font-family: var(--font-sans);
-  font-weight: 700;
-  font-size: 0.94rem;
-  cursor: pointer;
-}
-
 /* Modal */
 .modal-overlay {
   position: fixed;
@@ -1000,12 +957,8 @@ body {
 
 /* Responsive */
 @media (max-width: 860px) {
-  body {
-    padding-bottom: calc(74px + env(safe-area-inset-bottom));
-  }
-
   .page-shell {
-    padding: 20px 16px 32px;
+    padding: 20px 16px 40px;
   }
 
   .nav-inner {
@@ -1024,9 +977,21 @@ body {
   .mobile-meter {
     display: block;
   }
+}
 
-  .sticky-footer {
-    display: block;
+@media (max-width: 600px) {
+  .modal-overlay {
+    background: var(--bg);
+    padding: 16px;
+    align-items: flex-start;
+  }
+
+  .modal-box {
+    max-width: 100%;
+    max-height: none;
+    border-radius: 0;
+    padding: 4px 0 24px;
+    box-shadow: none;
   }
 }
 

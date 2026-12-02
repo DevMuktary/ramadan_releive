@@ -86,9 +86,10 @@ app.use(express.json({
 }));
 app.use(express.urlencoded({ extended: false, limit: '100kb' }));
 
-// Static assets & EJS view engine
+// Static assets & EJS view engine (no long cache on CSS/JS so deploys apply immediately)
 app.use(express.static(path.join(__dirname, 'public'), {
-  maxAge: process.env.NODE_ENV === 'production' ? '1d' : 0,
+  etag: true,
+  maxAge: 0,
 }));
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
@@ -378,7 +379,7 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
           ],
         },
         bank_transfer: {
-          account_expires_at: expiresAt.toISOString(),
+          account_expires_at: expiresAt.toISOString().replace(/\.\d{3}Z$/, 'Z'),
         },
       },
       {

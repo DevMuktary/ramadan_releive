@@ -17,11 +17,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/style.css?v=20261202c">
 
     <script src="https://js.paystack.co/v1/inline.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
-    <script src="/js/app.js" defer></script>
+    <script src="/js/app.js?v=20261202c" defer></script>
 </head>
 <body data-public-key="<%= publicKey %>" data-goal="<%= goal %>" data-share-url="<%= shareUrl %>">
 
@@ -178,16 +178,6 @@
             </aside>
         </div>
     </main>
-
-    <div class="sticky-footer">
-        <div class="footer-inner">
-            <div class="footer-raised">
-                Raised
-                <strong class="live-amt tabular-nums">₦<%= raised.toLocaleString('en-NG') %></strong>
-            </div>
-            <button type="button" class="btn-donate-sticky" data-open-modal>Donate now</button>
-        </div>
-    </div>
 
     <!-- Donation Modal -->
     <div id="modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
