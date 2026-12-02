@@ -363,7 +363,7 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
       'https://api.paystack.co/charge',
       {
         email: clean.email,
-        amount: clean.amountKobo,
+        amount: String(clean.amountKobo),
         currency: 'NGN',
         reference,
         metadata: {
@@ -391,15 +391,29 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
     );
 
     const payload = paystackResp.data;
-    const bt = payload?.data?.bank_transfer;
+    const txData = payload?.data || {};
+    const nested = txData.data || {};
+    const bt = txData.bank_transfer || {};
 
-    if (!payload?.status || !bt?.account_number || !bt?.bank_name) {
+    const accountNumber = txData.account_number || nested.account_number || bt.account_number;
+    const accountName = txData.account_name || nested.account_name || bt.account_name || 'Paystack Checkout';
+    const bankName = txData.bank?.name || nested.bank?.name || bt.bank_name || bt.bank?.name;
+    const resolvedExpiresAt = txData.account_expires_at || nested.account_expires_at || bt.account_expires_at || expiresAt.toISOString();
+
+    if (!payload?.status || !accountNumber || !bankName) {
+      console.error('[donate/transfer] Unexpected Paystack response shape:', JSON.stringify({
+        ok: payload?.status,
+        message: payload?.message,
+        txStatus: txData?.status,
+        keys: Object.keys(txData),
+        nestedKeys: Object.keys(nested),
+      }));
       await prisma.donation.updateMany({
         where: { reference, status: 'pending' },
         data: { status: 'failed' },
       });
       return res.status(502).json({
-        error: 'Unable to generate a transfer account right now. Please try paying with Card / Online instead.',
+        error: 'Unable to generate a transfer account right now. Please try paying with Card / USSD instead.',
       });
     }
 
@@ -407,11 +421,11 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
       reference,
       amount: clean.amount,
       currency: 'NGN',
-      expiresAt: expiresAt.toISOString(),
+      expiresAt: resolvedExpiresAt,
       bankTransfer: {
-        accountNumber: String(bt.account_number),
-        accountName: String(bt.account_name || 'Paystack Checkout'),
-        bankName: String(bt.bank_name),
+        accountNumber: String(accountNumber),
+        accountName: String(accountName),
+        bankName: String(bankName),
       },
     });
   } catch (error) {
@@ -421,9 +435,10 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
     }).catch(() => {});
 
     const status = error.response?.status;
-    console.error('[donate/transfer] Paystack charge error:', status || error.message);
+    const apiMessage = error.response?.data?.message;
+    console.error('[donate/transfer] Paystack charge error:', status || error.message, apiMessage || '');
     return res.status(502).json({
-      error: 'Could not reach the bank transfer service. Please try again or choose Card / Online.',
+      error: 'Could not reach the bank transfer service. Please try again or choose Card / USSD.',
     });
   }
 });

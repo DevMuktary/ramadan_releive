@@ -109,14 +109,12 @@
     activeDonationAmount = null;
     showStep('form');
     modal.classList.add('is-open');
-    document.body.style.overflow = 'hidden';
     setTimeout(() => amtInput.focus(), 60);
   }
 
   function closeModal() {
     clearTimers();
     modal.classList.remove('is-open');
-    document.body.style.overflow = '';
   }
 
   function openShareModal() {
@@ -130,13 +128,11 @@
     if (xLink) xLink.href = 'https://twitter.com/intent/tweet?text=' + encodeURIComponent(shareText) + '&url=' + encodeURIComponent(shareUrl);
     if (fbLink) fbLink.href = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl);
     shareModal.classList.add('is-open');
-    document.body.style.overflow = 'hidden';
   }
 
   function closeShareModal() {
     if (!shareModal) return;
     shareModal.classList.remove('is-open');
-    document.body.style.overflow = '';
   }
 
   function switchChannel(channel) {
@@ -149,10 +145,10 @@
     });
 
     if (channel === 'bank_transfer') {
-      channelNote.textContent = 'We generate a single-use account number you can transfer to from any bank app.';
+      if (channelNote) channelNote.textContent = 'We generate a single-use account number you can transfer to from any bank app.';
       submitBtn.textContent = 'Get account number';
     } else {
-      channelNote.textContent = 'Pay using your debit card, USSD, or Paystack checkout.';
+      if (channelNote) channelNote.textContent = 'Pay using your debit card, USSD, or Paystack checkout.';
       submitBtn.textContent = 'Continue to card payment';
     }
   }

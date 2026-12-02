@@ -36,7 +36,6 @@ body {
   color: var(--ink);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  padding-bottom: 84px;
 }
 
 :focus-visible {
@@ -278,7 +277,7 @@ body {
 .donation-item.is-new {
   background: var(--primary-tint);
   padding: 14px;
-  margin: 4px -10px;
+  margin: 4px 0;
   border-radius: 12px;
   border-bottom: none;
 }
@@ -511,7 +510,7 @@ body {
   z-index: 35;
   background: var(--bg);
   border-top: 1px solid var(--border);
-  padding: 12px 16px;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.08);
 }
 
@@ -565,11 +564,12 @@ body {
 .modal-box {
   background: var(--surface);
   width: 100%;
-  max-width: 440px;
-  max-height: 92vh;
+  max-width: 420px;
+  max-height: 90vh;
   overflow-y: auto;
-  border-radius: 20px;
-  padding: 24px;
+  overscroll-behavior: contain;
+  border-radius: 18px;
+  padding: 18px 20px;
   box-shadow: var(--shadow-modal);
 }
 
@@ -578,7 +578,7 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .modal-title {
@@ -641,19 +641,19 @@ body {
 .preset-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 14px;
+  gap: 6px;
+  margin-bottom: 10px;
 }
 
 .btn-preset {
-  min-height: 42px;
+  min-height: 38px;
   border: 1px solid var(--border-strong);
   background: var(--bg);
   color: var(--ink);
   border-radius: 9999px;
   font-family: var(--font-sans);
   font-weight: 600;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   cursor: pointer;
 }
 
@@ -664,15 +664,15 @@ body {
 }
 
 .field-group {
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .field-label {
   display: block;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .field-optional {
@@ -682,12 +682,12 @@ body {
 
 .inp {
   width: 100%;
-  min-height: 44px;
-  padding: 10px 14px;
+  min-height: 40px;
+  padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: var(--font-sans);
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   color: var(--ink);
   background: var(--bg);
 }
@@ -1000,8 +1000,12 @@ body {
 
 /* Responsive */
 @media (max-width: 860px) {
+  body {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom));
+  }
+
   .page-shell {
-    padding: 20px 16px 48px;
+    padding: 20px 16px 32px;
   }
 
   .nav-inner {
@@ -1029,9 +1033,5 @@ body {
 @media (max-width: 520px) {
   .btn-nav-share {
     display: none;
-  }
-
-  .preset-grid {
-    grid-template-columns: repeat(2, 1fr);
   }
 }
