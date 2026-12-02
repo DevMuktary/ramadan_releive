@@ -51,11 +51,14 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Trigger Coolify deployment webhook (optional)
-        if: ${{ secrets.COOLIFY_WEBHOOK_URL != '' }}
         env:
           COOLIFY_WEBHOOK_URL: ${{ secrets.COOLIFY_WEBHOOK_URL }}
           COOLIFY_API_TOKEN: ${{ secrets.COOLIFY_API_TOKEN }}
         run: |
+          if [ -z "$COOLIFY_WEBHOOK_URL" ]; then
+            echo "COOLIFY_WEBHOOK_URL secret not set; skipping webhook trigger."
+            exit 0
+          fi
           if [ -n "$COOLIFY_API_TOKEN" ]; then
             curl -fsSL -X GET "$COOLIFY_WEBHOOK_URL" -H "Authorization: Bearer $COOLIFY_API_TOKEN"
           else
