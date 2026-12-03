@@ -24,7 +24,7 @@ const PAYSTACK_SECRET_KEY = (process.env.PAYSTACK_SECRET_KEY || '').trim();
 const PAYSTACK_DEFAULT_EMAIL = (process.env.PAYSTACK_DEFAULT_EMAIL || 'donations@abuhayyan.org').trim();
 const MIN_DONATION_NGN = 100;
 const MAX_DONATION_NGN = 50000000;
-const TRANSFER_EXPIRY_MINUTES = 60;
+const TRANSFER_EXPIRY_MINUTES = 20;
 const REFERENCE_REGEX = /^RAMADAN-[A-F0-9]{12}$/;
 const SAFE_HOST_REGEX = /^[a-zA-Z0-9.-]+(:\d{1,5})?$/;
 
@@ -140,6 +140,17 @@ function stripControlChars(str) {
   return str.replace(/[\u0000-\u001F\u007F]/g, '').trim();
 }
 
+function buildPaystackEmail(providedEmail, reference) {
+  if (providedEmail) return providedEmail;
+  const atIdx = PAYSTACK_DEFAULT_EMAIL.indexOf('@');
+  if (atIdx > 0) {
+    const local = PAYSTACK_DEFAULT_EMAIL.slice(0, atIdx).split('+')[0];
+    const domain = PAYSTACK_DEFAULT_EMAIL.slice(atIdx + 1);
+    return `${local}+${reference.toLowerCase()}@${domain}`;
+  }
+  return `donor+${reference.toLowerCase()}@abuhayyan.org`;
+}
+
 function validateDonationInput(body) {
   if (!body || typeof body !== 'object') {
     return { error: 'Invalid request payload.' };
@@ -162,9 +173,9 @@ function validateDonationInput(body) {
   const amount = amountKobo / 100;
 
   const rawEmail = typeof body.email === 'string' ? stripControlChars(body.email).toLowerCase() : '';
-  const email = (rawEmail && rawEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))
+  const providedEmail = (rawEmail && rawEmail.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail))
     ? rawEmail
-    : PAYSTACK_DEFAULT_EMAIL;
+    : null;
 
   const rawName = typeof body.name === 'string' ? stripControlChars(body.name) : '';
   const donorName = rawName ? rawName.slice(0, 80) : 'Anonymous';
@@ -176,7 +187,7 @@ function validateDonationInput(body) {
     data: {
       amount,
       amountKobo,
-      email,
+      providedEmail,
       donorName,
       comment,
     },
@@ -343,6 +354,7 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
 
   const clean = validation.data;
   const reference = generateReference();
+  const paystackEmail = buildPaystackEmail(clean.providedEmail, reference);
   const expiresAt = new Date(Date.now() + TRANSFER_EXPIRY_MINUTES * 60 * 1000);
 
   try {
@@ -351,7 +363,7 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
         amount: clean.amount,
         amountKobo: clean.amountKobo,
         currency: 'NGN',
-        email: clean.email,
+        email: clean.providedEmail,
         donorName: clean.donorName,
         comment: clean.comment,
         reference,
@@ -359,11 +371,16 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
         status: 'pending',
       },
     });
+  } catch (dbErr) {
+    console.error('[donate/transfer] Database error:', dbErr.message);
+    return res.status(500).json({ error: 'Could not prepare your donation. Please try again.' });
+  }
 
+  try {
     const paystackResp = await axios.post(
       'https://api.paystack.co/charge',
       {
-        email: clean.email,
+        email: paystackEmail,
         amount: String(clean.amountKobo),
         currency: 'NGN',
         reference,
@@ -402,13 +419,19 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
     const resolvedExpiresAt = txData.account_expires_at || nested.account_expires_at || bt.account_expires_at || expiresAt.toISOString();
 
     if (!payload?.status || !accountNumber || !bankName) {
-      console.error('[donate/transfer] Unexpected Paystack response shape:', JSON.stringify({
+      console.warn('[donate/transfer] Unexpected Paystack response shape, falling back to Inline bank_transfer:', JSON.stringify({
         ok: payload?.status,
         message: payload?.message,
         txStatus: txData?.status,
-        keys: Object.keys(txData),
-        nestedKeys: Object.keys(nested),
       }));
+      if (PAYSTACK_PUBLIC_KEY) {
+        return res.json({
+          fallbackInline: true,
+          reference,
+          amountKobo: clean.amountKobo,
+          email: paystackEmail,
+        });
+      }
       await prisma.donation.updateMany({
         where: { reference, status: 'pending' },
         data: { status: 'failed' },
@@ -430,14 +453,24 @@ app.post('/donate/transfer', donateLimiter, async (req, res) => {
       },
     });
   } catch (error) {
+    const status = error.response?.status;
+    const apiMessage = error.response?.data?.message;
+    console.warn('[donate/transfer] Paystack /charge error, falling back to Inline bank_transfer:', status || error.message, apiMessage || '');
+
+    if (PAYSTACK_PUBLIC_KEY) {
+      return res.json({
+        fallbackInline: true,
+        reference,
+        amountKobo: clean.amountKobo,
+        email: paystackEmail,
+      });
+    }
+
     await prisma.donation.updateMany({
       where: { reference, status: 'pending' },
       data: { status: 'failed' },
     }).catch(() => {});
 
-    const status = error.response?.status;
-    const apiMessage = error.response?.data?.message;
-    console.error('[donate/transfer] Paystack charge error:', status || error.message, apiMessage || '');
     return res.status(502).json({
       error: 'Could not reach the bank transfer service. Please try again or choose Card / USSD.',
     });
@@ -457,6 +490,7 @@ app.post('/donate/initialize', donateLimiter, async (req, res) => {
 
   const clean = validation.data;
   const reference = generateReference();
+  const paystackEmail = buildPaystackEmail(clean.providedEmail, reference);
 
   try {
     await prisma.donation.create({
@@ -464,7 +498,7 @@ app.post('/donate/initialize', donateLimiter, async (req, res) => {
         amount: clean.amount,
         amountKobo: clean.amountKobo,
         currency: 'NGN',
-        email: clean.email,
+        email: clean.providedEmail,
         donorName: clean.donorName,
         comment: clean.comment,
         reference,
@@ -476,7 +510,7 @@ app.post('/donate/initialize', donateLimiter, async (req, res) => {
     return res.json({
       reference,
       amountKobo: clean.amountKobo,
-      email: clean.email,
+      email: paystackEmail,
     });
   } catch (error) {
     console.error('[donate/initialize] Database error:', error.message);

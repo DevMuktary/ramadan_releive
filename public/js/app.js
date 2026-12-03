@@ -362,6 +362,31 @@
           return;
         }
 
+        if (data.fallbackInline) {
+          if (typeof PaystackPop === 'undefined' || !publicKey) {
+            showFormError('Bank transfer is temporarily busy. Please try Card / USSD.');
+            return;
+          }
+          activeDonationAmount = amount;
+          const handler = PaystackPop.setup({
+            key: publicKey,
+            email: data.email,
+            amount: data.amountKobo,
+            ref: data.reference,
+            channels: ['bank_transfer'],
+            callback: function () {
+              showStep('success');
+              checkDonationStatus(data.reference, false);
+            },
+            onClose: function () {
+              submitBtn.disabled = false;
+              submitBtn.textContent = originalText;
+            },
+          });
+          handler.openIframe();
+          return;
+        }
+
         activeTransferRef = data.reference;
         activeDonationAmount = data.amount;
         document.getElementById('tx-bank-name').textContent = data.bankTransfer.bankName;
