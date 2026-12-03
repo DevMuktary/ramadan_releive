@@ -13,10 +13,13 @@
 
   const modal = document.getElementById('modal');
   const shareModal = document.getElementById('share-modal');
-  const donationsModal = document.getElementById('donations-modal');
-  const allDonationsList = document.getElementById('all-donations-list');
-  const allDonationsStatus = document.getElementById('all-donations-status');
+  const donationFeed = document.getElementById('donationFeed');
+  const donationsControls = document.getElementById('donations-controls');
+  const seeAllMainBtn = document.getElementById('btn-see-all-main');
   const loadMoreDonationsBtn = document.getElementById('btn-load-more-donations');
+  const collapseDonationsBtn = document.getElementById('btn-collapse-donations');
+  const donationsLoadStatus = document.getElementById('donations-load-error');
+  let donationsExpanded = false;
   let donationsOffset = 0;
   let donationsLoading = false;
   const formStep = document.getElementById('donation-form-step');
@@ -183,65 +186,60 @@
     return item;
   }
 
-  async function fetchDonationsPage(reset) {
-    if (!allDonationsList || donationsLoading) return;
+  async function fetchInlineDonations(reset) {
+    if (!donationFeed || donationsLoading) return;
     donationsLoading = true;
     if (reset) {
       donationsOffset = 0;
-      allDonationsList.replaceChildren();
     }
-    if (allDonationsStatus) {
-      allDonationsStatus.textContent = 'Loading donations...';
-      allDonationsStatus.classList.remove('is-hidden');
+    if (donationsLoadStatus) {
+      donationsLoadStatus.textContent = 'Loading donations...';
+      donationsLoadStatus.classList.remove('is-hidden');
     }
-    if (loadMoreDonationsBtn) loadMoreDonationsBtn.classList.add('is-hidden');
+    if (seeAllMainBtn) seeAllMainBtn.disabled = true;
+    if (loadMoreDonationsBtn) loadMoreDonationsBtn.disabled = true;
 
     try {
       const res = await fetch('/donations?offset=' + donationsOffset + '&limit=50');
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed');
 
-      const modalCountEl = document.getElementById('modal-donations-count');
-      if (modalCountEl && typeof data.totalCount === 'number') {
-        modalCountEl.textContent = String(data.totalCount);
-      }
-
       const rows = Array.isArray(data.donations) ? data.donations : [];
+      if (reset) {
+        donationFeed.replaceChildren();
+      }
       rows.forEach((d) => {
-        allDonationsList.appendChild(buildDonationRow(d, false));
+        donationFeed.appendChild(buildDonationRow(d, false));
       });
       donationsOffset += rows.length;
+      donationsExpanded = true;
 
-      if (allDonationsStatus) {
-        if (donationsOffset === 0) {
-          allDonationsStatus.textContent = 'No donations recorded yet.';
-        } else {
-          allDonationsStatus.classList.add('is-hidden');
-        }
-      }
-
-      if (loadMoreDonationsBtn) {
-        loadMoreDonationsBtn.classList.toggle('is-hidden', !data.hasMore);
-      }
+      if (donationsLoadStatus) donationsLoadStatus.classList.add('is-hidden');
+      if (seeAllMainBtn) seeAllMainBtn.classList.add('is-hidden');
+      if (loadMoreDonationsBtn) loadMoreDonationsBtn.classList.toggle('is-hidden', !data.hasMore);
+      if (collapseDonationsBtn) collapseDonationsBtn.classList.remove('is-hidden');
     } catch (_err) {
-      if (allDonationsStatus) {
-        allDonationsStatus.textContent = 'Could not load donations. Please try again.';
-        allDonationsStatus.classList.remove('is-hidden');
+      if (donationsLoadStatus) {
+        donationsLoadStatus.textContent = 'Could not load donations. Please try again.';
+        donationsLoadStatus.classList.remove('is-hidden');
       }
     } finally {
       donationsLoading = false;
+      if (seeAllMainBtn) seeAllMainBtn.disabled = false;
+      if (loadMoreDonationsBtn) loadMoreDonationsBtn.disabled = false;
     }
   }
 
-  function openDonationsModal() {
-    if (!donationsModal) return;
-    donationsModal.classList.add('is-open');
-    fetchDonationsPage(true);
-  }
-
-  function closeDonationsModal() {
-    if (!donationsModal) return;
-    donationsModal.classList.remove('is-open');
+  function collapseInlineDonations() {
+    if (!donationFeed) return;
+    const items = [...donationFeed.querySelectorAll('.donation-item')];
+    items.slice(5).forEach((el) => el.remove());
+    donationsExpanded = false;
+    donationsOffset = Math.min(5, items.length);
+    if (seeAllMainBtn) seeAllMainBtn.classList.remove('is-hidden');
+    if (loadMoreDonationsBtn) loadMoreDonationsBtn.classList.add('is-hidden');
+    if (collapseDonationsBtn) collapseDonationsBtn.classList.add('is-hidden');
+    if (donationsLoadStatus) donationsLoadStatus.classList.add('is-hidden');
   }
 
   function switchChannel(channel) {
@@ -285,9 +283,13 @@
     if (emptyState) emptyState.remove();
 
     feed.prepend(buildDonationRow(data, true));
-    const items = feed.querySelectorAll('.donation-item');
-    if (items.length > 5) {
-      items[items.length - 1].remove();
+    if (!donationsExpanded) {
+      const items = feed.querySelectorAll('.donation-item');
+      if (items.length > 5) {
+        items[items.length - 1].remove();
+      }
+    } else {
+      donationsOffset += 1;
     }
 
     const sidebarRecent = document.getElementById('sidebar-recent');
@@ -342,10 +344,7 @@
       });
       const countEl = document.getElementById('count');
       if (countEl) countEl.textContent = String(totalCount);
-      const modalCountEl = document.getElementById('modal-donations-count');
-      if (modalCountEl) modalCountEl.textContent = String(totalCount);
-      const seeAllMain = document.getElementById('btn-see-all-main');
-      if (seeAllMain) seeAllMain.classList.toggle('is-hidden', totalCount <= 5);
+      if (donationsControls) donationsControls.classList.toggle('is-hidden', totalCount <= 5);
     }
   }
 
@@ -554,24 +553,20 @@
       });
     }
 
-    document.querySelectorAll('[data-open-donations]').forEach((btn) => {
-      btn.addEventListener('click', openDonationsModal);
-    });
-
-    document.querySelectorAll('[data-close-donations]').forEach((btn) => {
-      btn.addEventListener('click', closeDonationsModal);
-    });
-
-    if (donationsModal) {
-      donationsModal.addEventListener('click', (e) => {
-        if (e.target === donationsModal) closeDonationsModal();
+    document.querySelectorAll('[data-expand-donations]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        fetchInlineDonations(true);
       });
-    }
+    });
 
     if (loadMoreDonationsBtn) {
       loadMoreDonationsBtn.addEventListener('click', () => {
-        fetchDonationsPage(false);
+        fetchInlineDonations(false);
       });
+    }
+
+    if (collapseDonationsBtn) {
+      collapseDonationsBtn.addEventListener('click', collapseInlineDonations);
     }
 
     const igBtn = document.getElementById('share-instagram');
@@ -611,7 +606,6 @@
       if (e.key === 'Escape') {
         if (modal.classList.contains('is-open')) closeModal();
         if (shareModal && shareModal.classList.contains('is-open')) closeShareModal();
-        if (donationsModal && donationsModal.classList.contains('is-open')) closeDonationsModal();
       }
     });
 

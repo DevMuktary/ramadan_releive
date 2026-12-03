@@ -17,11 +17,11 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/css/style.css?v=20261203b">
+    <link rel="stylesheet" href="/css/style.css?v=20261203c">
 
     <script src="https://js.paystack.co/v1/inline.js" defer></script>
     <script src="/socket.io/socket.io.js" defer></script>
-    <script src="/js/app.js?v=20261203b" defer></script>
+    <script src="/js/app.js?v=20261203c" defer></script>
 </head>
 <body data-public-key="<%= publicKey %>" data-goal="<%= goal %>" data-share-url="<%= shareUrl %>">
 
@@ -132,7 +132,12 @@
                         <% }); %>
                     </div>
 
-                    <button type="button" id="btn-see-all-main" class="see-all-pill<%= totalCount <= 5 ? ' is-hidden' : '' %>" data-open-donations>See all</button>
+                    <div id="donations-controls" class="donations-controls<%= totalCount <= 5 ? ' is-hidden' : '' %>">
+                        <button type="button" id="btn-see-all-main" class="see-all-pill" data-expand-donations>See all</button>
+                        <button type="button" id="btn-load-more-donations" class="see-all-pill is-hidden">Show more</button>
+                        <button type="button" id="btn-collapse-donations" class="see-all-pill is-hidden">Show less</button>
+                    </div>
+                    <p id="donations-load-error" class="donations-status is-hidden" role="status"></p>
                 </section>
             </div>
 
@@ -174,7 +179,7 @@
                                 </div>
                             <% }); %>
                         </div>
-                        <button type="button" class="see-all-pill" data-open-donations>See all</button>
+                        <a href="#donations" class="see-all-pill" data-expand-donations>See all</a>
                     <% } %>
                 </div>
             </aside>
@@ -341,25 +346,6 @@
                 <input type="text" id="share-link-input" class="inp copy-link-inp" value="<%= shareUrl %>" readonly aria-label="Campaign link">
                 <button type="button" id="btn-copy-share-link" class="btn-copy-link">Copy link</button>
             </div>
-        </div>
-    </div>
-
-    <!-- All Donations Modal -->
-    <div id="donations-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="all-donations-heading">
-        <div class="modal-box donations-modal-box">
-            <div class="modal-head">
-                <h2 id="all-donations-heading" class="modal-title">Donations (<span id="modal-donations-count" class="tabular-nums"><%= totalCount %></span>)</h2>
-                <button type="button" class="btn-close" data-close-donations aria-label="Close">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <line x1="18" y1="6" x2="6" y2="18"/>
-                        <line x1="6" y1="6" x2="18" y2="18"/>
-                    </svg>
-                </button>
-            </div>
-
-            <div id="all-donations-list" class="donation-feed"></div>
-            <p id="all-donations-status" class="all-donations-status is-hidden"></p>
-            <button type="button" id="btn-load-more-donations" class="btn-secondary-outline is-hidden">Show more</button>
         </div>
     </div>
 
