@@ -312,7 +312,7 @@ app.get('/', async (req, res) => {
       prisma.donation.findMany({
         where: { status: 'success' },
         orderBy: { createdAt: 'desc' },
-        take: 50,
+        take: 5,
         select: {
           donorName: true,
           amount: true,
@@ -338,6 +338,39 @@ app.get('/', async (req, res) => {
   } catch (error) {
     console.error('[home] Error loading campaign page:', error.message);
     res.status(500).send('System is currently under maintenance. Please check back shortly.');
+  }
+});
+
+// Paginated public donations list (for "See all" modal; exposes zero PII)
+app.get('/donations', async (req, res) => {
+  const offset = Math.max(0, Number.parseInt(String(req.query.offset || '0'), 10) || 0);
+  const limit = Math.min(50, Math.max(1, Number.parseInt(String(req.query.limit || '50'), 10) || 50));
+
+  try {
+    const [totalCount, rows] = await Promise.all([
+      prisma.donation.count({ where: { status: 'success' } }),
+      prisma.donation.findMany({
+        where: { status: 'success' },
+        orderBy: { createdAt: 'desc' },
+        skip: offset,
+        take: limit,
+        select: {
+          donorName: true,
+          amount: true,
+          comment: true,
+          createdAt: true,
+        },
+      }),
+    ]);
+
+    return res.json({
+      donations: rows,
+      totalCount,
+      hasMore: offset + rows.length < totalCount,
+    });
+  } catch (error) {
+    console.error('[donations] Error loading donations:', error.message);
+    return res.status(500).json({ error: 'Unable to load donations right now.' });
   }
 });
 

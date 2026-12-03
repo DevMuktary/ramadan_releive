@@ -492,10 +492,13 @@ body {
   padding: 8px 18px;
   border-radius: 9999px;
   border: 1px solid var(--border-strong);
+  background: var(--bg);
+  font-family: var(--font-sans);
   font-size: 0.86rem;
   font-weight: 600;
   color: var(--ink);
   text-decoration: none;
+  cursor: pointer;
 }
 
 .see-all-pill:hover {
@@ -949,6 +952,18 @@ body {
 
 .btn-copy-link:hover {
   background: var(--surface-muted);
+}
+
+/* All Donations Modal */
+.donations-modal-box {
+  max-width: 520px;
+}
+
+.all-donations-status {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--ink-secondary);
+  padding: 14px 0;
 }
 
 .is-hidden {
