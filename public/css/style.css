@@ -28,6 +28,7 @@
 
 html {
   scroll-behavior: smooth;
+  touch-action: manipulation;
 }
 
 body {
@@ -36,6 +37,13 @@ body {
   color: var(--ink);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+  -webkit-text-size-adjust: 100%;
+}
+
+button,
+a,
+input {
+  touch-action: manipulation;
 }
 
 :focus-visible {
@@ -644,12 +652,12 @@ body {
 
 .inp {
   width: 100%;
-  min-height: 40px;
+  min-height: 42px;
   padding: 8px 12px;
   border: 1px solid var(--border-strong);
   border-radius: 10px;
   font-family: var(--font-sans);
-  font-size: 0.94rem;
+  font-size: 16px;
   color: var(--ink);
   background: var(--bg);
 }
@@ -934,7 +942,7 @@ body {
 }
 
 .copy-link-inp {
-  font-size: 0.86rem;
+  font-size: 16px;
   color: var(--ink-secondary);
 }
 
